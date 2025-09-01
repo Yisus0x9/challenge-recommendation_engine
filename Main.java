@@ -1,3 +1,6 @@
+import java.util.*;
+import java.util.stream.IntStream;
+
 public class Main {
     public static void main(String[] args) {
         // Reto para el desarrollador:
@@ -8,19 +11,20 @@ public class Main {
         // 3. La función debe evitar recomendar el producto de entrada.
         // 4. Escribir pruebas unitarias para verificar la correcta funcionalidad de la función 'recomendarProductos'.
 
-        String[] productos = {"Camiseta", "Pantalón", "Zapatos", "Gorra", "Calcetines"};
-        String[] categorias = {"Ropa", "Ropa", "Calzado", "Accesorios", "Ropa"};
-        String[][] historialCompras = {
-                {"Usuario1", "Camiseta", "Pantalón"},
-                {"Usuario2", "Zapatos", "Gorra"},
-                {"Usuario1", "Calcetines", "Pantalón"},
-                {"Usuario3", "Camiseta", "Gorra"},
-                {"Usuario2", "Calcetines"}
-        };
+        List<String> productos = Arrays.asList("Camiseta", "Pantalón", "Zapatos", "Gorra", "Calcetines");
+        List<String> categorias = Arrays.asList("Ropa", "Ropa", "Calzado", "Accesorios", "Ropa");
+        List<List<String>> historialCompras = Arrays.asList(
+                Arrays.asList("Usuario1", "Camiseta", "Pantalón"),
+                Arrays.asList("Usuario2", "Zapatos", "Gorra"),
+                Arrays.asList("Usuario1", "Calcetines", "Pantalón"),
+                Arrays.asList("Usuario3", "Camiseta", "Gorra"),
+                Arrays.asList("Usuario2", "Calcetines")
+        );
 
-        String productoEntrada = "Camiseta";
+        String productoEntrada = "Pantalón";
 
-        String[] productosRecomendados = recomendarProductos(productoEntrada, productos, categorias, historialCompras);
+        HashMap<String,String> store = mergeProductsWhitCategories(productos,categorias);
+        Set<String> productosRecomendados = recomendarProductos(productoEntrada,store, historialCompras);
 
         System.out.println("Productos recomendados para " + productoEntrada + ":");
         if (productosRecomendados != null) {
@@ -32,6 +36,41 @@ public class Main {
         }
     }
 
-    public static String[] recomendarProductos(String productoEntrada, String[] productos, String[] categorias, String[][] historialCompras) {
-        // TODO: Implementar la lógica de recomendación aquí
+    public static Set<String> recomendarProductos(String productoEntrada, HashMap<String,String> store, List<List<String>> historialCompras) {
+        //Se valida que el producto este en el store, asi se garantiza que existe una categoría existente asociada
+        Set<String> recomendados = new HashSet<>();
+        if(store.containsKey(productoEntrada)) {
+            addProductsByHistory(historialCompras,productoEntrada,recomendados);
+            addProductsByCategory(store,productoEntrada,recomendados);
+             return  recomendados;
+        }
         return null; // Devolver null si no hay
+    }
+
+    public static void addProductsByCategory(HashMap<String,String> store,String productoEntrada,Set<String> recomendados) {
+        String category=store.get(productoEntrada);
+        store.forEach((k,v)->{
+                    //Agregar productos recomendados por categoría
+                    if(v.equals(category) && !k.equals(productoEntrada)) {
+                        recomendados.add(k);
+                    }
+                }
+        );
+    }
+
+    public static void addProductsByHistory(List<List<String>> historialCompras,String productoEntrada,Set<String> recomendados) {
+        historialCompras.forEach(h->{
+            if(h.contains(productoEntrada)) {
+                recomendados.addAll(h.stream().filter(s -> (!s.equals(productoEntrada) && !s.contains("Usuario"))).toList());
+            }
+        });
+    }
+
+    public static HashMap<String,String> mergeProductsWhitCategories(List<String> productos, List<String> categorias) {
+        HashMap<String,String> merged = new HashMap<>();
+        for (int i = 0; i < productos.size(); i++) {
+            merged.put(productos.get(i), categorias.get(i));
+        }
+        return merged;
+    }
+}
